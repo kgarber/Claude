@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Starfarers Dice Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#07070d;--card:#12121e;--card2:#1a1a2c;--line:rgba(255,255,255,0.07);
+  --text:#e6e6ef;--dim:#7a7a90;--accent:#5ec8ff;--accent2:#b18cff;--hot:#ff6b6b;--cold:#6be0ff;
+  --mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif;}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+body{min-height:100vh;min-height:100dvh;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+   radial-gradient(1px 1px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 78% 9%,#fff6,transparent),
+   radial-gradient(1px 1px at 33% 64%,#fff5,transparent),radial-gradient(1.5px 1.5px at 88% 52%,#fff7,transparent),
+   radial-gradient(1px 1px at 55% 88%,#fff5,transparent),radial-gradient(1px 1px at 7% 80%,#fff6,transparent),
+   radial-gradient(1px 1px at 66% 33%,#fff4,transparent),radial-gradient(1.5px 1.5px at 42% 6%,#fff6,transparent),
+   radial-gradient(ellipse at 80% -10%,rgba(94,200,255,0.10),transparent 55%),
+   radial-gradient(ellipse at 0% 110%,rgba(177,140,255,0.10),transparent 55%);}
+.wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:16px 14px 40px;display:flex;flex-direction:column;gap:14px;}
+header{display:flex;align-items:center;gap:10px;}
+.back{color:var(--dim);text-decoration:none;font-size:22px;padding:4px 8px 4px 0;}
+h1{font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:-0.5px;flex:1;}
+h1 span{color:var(--accent);}
+.iconbtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;
+  padding:8px 11px;font-family:var(--mono);font-size:12px;cursor:pointer;}
+.iconbtn:active{transform:scale(0.96);}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;}
+.label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+
+/* Turn banner */
+.turn{display:flex;align-items:center;gap:12px;}
+.turn .dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 12px currentColor;flex-shrink:0;}
+.turn .who{flex:1;}
+.turn .who b{font-size:18px;display:block;}
+.turn .who small{color:var(--dim);font-size:12px;font-family:var(--mono);}
+.last{font-family:var(--mono);font-size:36px;font-weight:700;min-width:58px;text-align:center;line-height:1;}
+.last.seven{color:var(--hot);text-shadow:0 0 18px rgba(255,107,107,0.6);}
+
+/* Number pad */
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+.num{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:12px;
+  color:var(--text);font-family:var(--mono);font-size:22px;font-weight:700;padding:14px 0 16px;cursor:pointer;
+  transition:transform .08s, background .15s;}
+.num:active{transform:scale(0.93);background:#24243a;}
+.num .pips{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:2px;}
+.num .pips i{width:3px;height:3px;border-radius:50%;background:var(--dim);}
+.num.n7{grid-column:span 2;color:var(--hot);border-color:rgba(255,107,107,0.35);background:rgba(255,107,107,0.08);}
+.num.hotn{color:#ffb86b;}
+.num.flash{animation:flash .4s;}
+@keyframes flash{0%{background:var(--accent);color:#000}100%{}}
+.row{display:flex;gap:8px;margin-top:10px;}
+.row .iconbtn{flex:1;padding:11px;font-size:13px;}
+.roll{background:linear-gradient(135deg,rgba(94,200,255,0.18),rgba(177,140,255,0.18));border-color:rgba(94,200,255,0.35);}
+
+/* Dice animation */
+.dice{display:none;justify-content:center;gap:14px;margin-top:12px;}
+.dice.show{display:flex;}
+.die{width:52px;height:52px;border-radius:11px;background:#f2f2f7;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px;box-shadow:0 4px 14px rgba(0,0,0,.5);}
+.die.red{background:#e2504f;}
+.die i{width:9px;height:9px;border-radius:50%;background:#14141f;place-self:center;visibility:hidden;}
+.die.red i{background:#fff;}
+.die.spin{animation:spin .5s ease-out;}
+@keyframes spin{0%{transform:rotate(-200deg) scale(.6)}100%{transform:rotate(0) scale(1)}}
+
+/* Chart */
+.chart{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;align-items:end;height:170px;position:relative;}
+.col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;}
+.bar{width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--accent),rgba(94,200,255,0.35));transition:height .35s cubic-bezier(.3,1.4,.6,1);min-height:2px;}
+.col.c7 .bar{background:linear-gradient(180deg,var(--hot),rgba(255,107,107,0.35));}
+.exp{position:absolute;left:-2px;right:-2px;height:0;border-top:2px dashed rgba(255,255,255,0.55);transition:bottom .35s;}
+.cnt{font-family:var(--mono);font-size:11px;font-weight:600;margin-bottom:3px;}
+.xl{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:6px;}
+.xl div{text-align:center;font-family:var(--mono);font-size:12px;color:var(--dim);}
+.xl .dev{font-size:10px;}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--dim);margin-top:10px;font-family:var(--mono);}
+.legend span::before{content:'';display:inline-block;width:12px;height:0;border-top:2px dashed rgba(255,255,255,.55);vertical-align:middle;margin-right:5px;}
+.legend span.b::before{border:0;height:8px;width:8px;border-radius:2px;background:var(--accent);}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.stat{background:var(--card2);border-radius:12px;padding:10px;text-align:center;}
+.stat b{display:block;font-family:var(--mono);font-size:20px;}
+.stat small{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono);}
+.history{display:flex;flex-wrap:wrap;gap:5px;max-height:120px;overflow-y:auto;}
+.chip{font-family:var(--mono);font-size:12px;font-weight:600;padding:4px 7px;border-radius:7px;background:var(--card2);border-left:3px solid var(--dim);}
+.chip.s{color:var(--hot);}
+.empty{color:var(--dim);font-size:13px;}
+
+/* Players table */
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{font-family:var(--mono);font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;text-align:right;padding:4px 4px 8px;font-weight:500;}
+th:first-child,td:first-child{text-align:left;}
+td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);}
+td:first-child{font-family:var(--sans);font-weight:500;}
+td .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:10;padding:16px;}
+.modal.show{display:flex;}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+.sheet h2{font-family:var(--mono);font-size:17px;margin-bottom:4px;}
+.sheet p{color:var(--dim);font-size:13px;margin-bottom:14px;}
+.prow{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.prow input{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:15px;font-family:var(--sans);-webkit-user-select:text;user-select:text;}
+.swatches{display:flex;gap:4px;}
+.swatches button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;}
+.swatches button.on{border-color:#fff;}
+.prow .x{background:none;border:0;color:var(--dim);font-size:20px;cursor:pointer;padding:0 4px;}
+.primary{width:100%;margin-top:10px;background:var(--accent);color:#04121c;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans);}
+.ghost{width:100%;margin-top:8px;background:none;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px;font-size:14px;cursor:pointer;font-family:var(--sans);}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:14px;border-top:1px solid var(--line);margin-top:6px;}
+.toggle input{width:20px;height:20px;accent-color:var(--accent);}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#2a1216;border:1px solid rgba(255,107,107,0.5);color:#ffd0d0;
+  padding:12px 16px;border-radius:12px;font-size:13px;z-index:20;transition:transform .3s;max-width:90vw;text-align:center;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">&lsaquo;</a>
+    <h1>Starfarers <span>Dice</span></h1>
+    <button class="iconbtn" id="setupBtn">Players</button>
+  </header>
+
+  <div class="card turn">
+    <div class="dot" id="turnDot"></div>
+    <div class="who"><b id="turnName">—</b><small id="turnSub">Round 1</small></div>
+    <div class="last" id="lastRoll">–</div>
+  </div>
+
+  <div class="card">
+    <div class="label"><span>Tap the number rolled</span><span id="rollCount">0 rolls</span></div>
+    <div class="pad" id="pad"></div>
+    <div class="dice" id="dice"><div class="die" id="d1"></div><div class="die red" id="d2"></div></div>
+    <div class="row">
+      <button class="iconbtn" id="undoBtn">↶ Undo</button>
+      <button class="iconbtn roll" id="rollBtn">🎲 Roll for me</button>
+      <button class="iconbtn" id="skipBtn">Skip turn ›</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label"><span>Distribution</span><span id="fairness"></span></div>
+    <div class="chart" id="chart"></div>
+    <div class="xl" id="xl"></div>
+    <div class="xl" id="dev"></div>
+    <div class="legend"><span class="b">Actual</span><span>Expected</span></div>
+  </div>
+
+  <div class="card">
+    <div class="label"><span>Game stats</span></div>
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><small>Rolls</small></div>
+      <div class="stat"><b id="sSevens">0</b><small>Sevens</small></div>
+      <div class="stat"><b id="sSince">–</b><small>Since 7</small></div>
+      <div class="stat"><b id="sHot">–</b><small>Hottest</small></div>
+      <div class="stat"><b id="sCold">–</b><small>Coldest</small></div>
+      <div class="stat"><b id="sAvg">–</b><small>Avg roll</small></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label"><span>Players</span></div>
+    <table id="ptable"></table>
+  </div>
+
+  <div class="card">
+    <div class="label"><span>Roll history</span><span>newest first</span></div>
+    <div class="history" id="history"></div>
+  </div>
+
+  <button class="ghost" id="newBtn" style="margin-top:0">New game</button>
+</div>
+
+<div class="modal" id="setup">
+  <div class="sheet">
+    <h2>Players</h2>
+    <p>Enter players in turn order. The first player starts.</p>
+    <div id="plist"></div>
+    <button class="ghost" id="addP">+ Add player</button>
+    <div class="toggle"><span>Alert on a 7</span><input type="checkbox" id="optSeven" checked></div>
+    <div class="toggle"><span>Vibrate on roll (phones)</span><input type="checkbox" id="optVibe" checked></div>
+    <button class="primary" id="saveSetup">Save</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS=['#ff5d5d','#5ec8ff','#ffd24a','#f2f2f7','#7ce38b','#ff9f43','#b18cff','#ff7eb6'];
+const WAYS={2:1,3:2,4:3,5:4,6:5,7:6,8:5,9:4,10:3,11:2,12:1};
+const NUMS=[2,3,4,5,6,7,8,9,10,11,12];
+const KEY='starfarersDice.v1';
+const $=id=>document.getElementById(id);
+
+let state=load()||{
+  players:[{name:'Player 1',color:COLORS[0]},{name:'Player 2',color:COLORS[1]},{name:'Player 3',color:COLORS[2]}],
+  rolls:[], // {n, p}  p = player index or -1 if skipped turn marker
+  turn:0, opts:{seven:true,vibe:true}, fresh:true
+};
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+
+/* ---------- build static UI ---------- */
+const pad=$('pad');
+NUMS.forEach(n=>{
+  const b=document.createElement('button');
+  b.className='num'+(n===7?' n7':'')+(n===6||n===8?' hotn':'');
+  b.innerHTML=n+'<span class="pips">'+'<i></i>'.repeat(n===7?0:WAYS[n])+'</span>';
+  b.onclick=()=>{record(n);b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');};
+  pad.appendChild(b);
+});
+// move 7 to the end: row 1 = 2 3 4 5 6 8, row 2 = 9 10 11 12 [ 7 ]
+pad.appendChild(pad.children[5]);
+const chart=$('chart'),xl=$('xl'),dev=$('dev');
+NUMS.forEach(n=>{
+  const c=document.createElement('div');c.className='col'+(n===7?' c7':'');
+  c.innerHTML='<div class="cnt" id="cnt'+n+'">0</div><div class="bar" id="bar'+n+'" style="height:0"></div><div class="exp" id="exp'+n+'"></div>';
+  chart.appendChild(c);
+  const l=document.createElement('div');l.textContent=n;xl.appendChild(l);
+  const d=document.createElement('div');d.className='dev';d.id='dev'+n;dev.appendChild(d);
+});
+
+/* ---------- actions ---------- */
+function record(n){
+  state.rolls.push({n,p:state.turn});
+  state.turn=(state.turn+1)%state.players.length;
+  state.fresh=false;
+  if(state.opts.vibe&&navigator.vibrate)navigator.vibrate(n===7?[60,40,60]:25);
+  if(n===7&&state.opts.seven)toast('7 rolled! Check hand limits — players over the limit discard.');
+  save();render();
+}
+function undo(){
+  if(!state.rolls.length)return;
+  const r=state.rolls.pop();
+  state.turn=r.p;save();render();
+}
+function skip(){state.turn=(state.turn+1)%state.players.length;save();render();}
+
+let rolling=false;
+function rollForMe(){
+  if(rolling)return;rolling=true;
+  const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);
+  const box=$('dice');box.classList.add('show');
+  drawDie($('d1'),a);drawDie($('d2'),b);
+  [$('d1'),$('d2')].forEach(d=>{d.classList.remove('spin');void d.offsetWidth;d.classList.add('spin');});
+  setTimeout(()=>{record(a+b);rolling=false;},450);
+}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function drawDie(el,v){el.innerHTML='';for(let i=0;i<9;i++){const p=document.createElement('i');if(PIPS[v].includes(i))p.style.visibility='visible';el.appendChild(p);}}
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ---------- render ---------- */
+function render(){
+  const R=state.rolls,N=R.length,P=state.players;
+  const cur=P[state.turn]||P[0];
+  $('turnName').textContent=cur.name;
+  $('turnDot').style.color=cur.color;$('turnDot').style.background=cur.color;
+  $('turnSub').textContent='Round '+(Math.floor(N/P.length)+1)+' · '+(N?'last: '+P[R[N-1].p]?.name:'tap a number to start');
+  const last=N?R[N-1].n:null;
+  $('lastRoll').textContent=last??'–';$('lastRoll').className='last'+(last===7?' seven':'');
+  $('rollCount').textContent=N+(N===1?' roll':' rolls');
+
+  const counts={};NUMS.forEach(n=>counts[n]=0);R.forEach(r=>counts[r.n]++);
+  const maxV=Math.max(1,...NUMS.map(n=>Math.max(counts[n],N*WAYS[n]/36)));
+  let chi=0;
+  NUMS.forEach(n=>{
+    const e=N*WAYS[n]/36;
+    $('bar'+n).style.height=(counts[n]/maxV*85)+'%';
+    $('exp'+n).style.bottom=(e/maxV*85)+'%';
+    $('exp'+n).style.display=N?'block':'none';
+    $('cnt'+n).textContent=counts[n];
+    const d=counts[n]-e, el=$('dev'+n);
+    el.textContent=N?(d>=0?'+':'')+d.toFixed(1):'';
+    el.style.color=!N||Math.abs(d)<0.5?'var(--dim)':d>0?'var(--hot)':'var(--cold)';
+    if(e>0)chi+=(counts[n]-e)**2/e;
+  });
+  // chi-square, 10 df: 18.31 = p<.05, 23.21 = p<.01
+  $('fairness').textContent=N<20?'need ~20 rolls to judge':chi>23.21?'⚠ very lopsided':chi>18.31?'a bit lopsided':'looks fair';
+
+  const sevens=counts[7];
+  $('sTotal').textContent=N;$('sSevens').textContent=sevens;
+  let since=-1;for(let i=N-1;i>=0;i--){if(R[i].n===7){since=N-1-i;break;}}
+  $('sSince').textContent=N?(since<0?N:since):'–';
+  if(N){
+    const nonSeven=NUMS.filter(n=>n!==7);
+    const hot=nonSeven.reduce((a,b)=>counts[b]-N*WAYS[b]/36>counts[a]-N*WAYS[a]/36?b:a);
+    const cold=nonSeven.reduce((a,b)=>counts[b]-N*WAYS[b]/36<counts[a]-N*WAYS[a]/36?b:a);
+    $('sHot').textContent=hot;$('sCold').textContent=cold;
+    $('sAvg').textContent=(R.reduce((s,r)=>s+r.n,0)/N).toFixed(2);
+  }else{$('sHot').textContent=$('sCold').textContent=$('sAvg').textContent='–';}
+
+  // players table
+  let h='<tr><th>Player</th><th>Rolls</th><th>Avg</th><th>7s</th><th>Fav</th></tr>';
+  P.forEach((p,i)=>{
+    const mine=R.filter(r=>r.p===i);
+    const c={};mine.forEach(r=>c[r.n]=(c[r.n]||0)+1);
+    const fav=mine.length?Object.keys(c).reduce((a,b)=>c[b]>c[a]?b:a):'–';
+    h+='<tr><td><span class="sw" style="background:'+p.color+'"></span>'+esc(p.name)+(i===state.turn?' ◂':'')+'</td><td>'+mine.length+'</td><td>'+(mine.length?(mine.reduce((s,r)=>s+r.n,0)/mine.length).toFixed(1):'–')+'</td><td>'+(c[7]||0)+'</td><td>'+fav+'</td></tr>';
+  });
+  $('ptable').innerHTML=h;
+
+  const hist=$('history');
+  hist.innerHTML=N?R.slice().reverse().map(r=>'<span class="chip'+(r.n===7?' s':'')+'" style="border-left-color:'+(P[r.p]?.color||'#666')+'">'+r.n+'</span>').join(''):'<span class="empty">No rolls yet.</span>';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ---------- setup modal ---------- */
+let draft=[];
+function openSetup(){
+  draft=state.players.map(p=>({...p}));
+  $('optSeven').checked=state.opts.seven;$('optVibe').checked=state.opts.vibe;
+  drawPlist();$('setup').classList.add('show');
+}
+function drawPlist(){
+  const box=$('plist');box.innerHTML='';
+  draft.forEach((p,i)=>{
+    const row=document.createElement('div');row.className='prow';
+    const inp=document.createElement('input');inp.value=p.name;inp.maxLength=16;inp.oninput=()=>p.name=inp.value;
+    const sw=document.createElement('div');sw.className='swatches';
+    COLORS.forEach(c=>{
+      const b=document.createElement('button');b.style.background=c;if(c===p.color)b.className='on';
+      b.onclick=()=>{p.color=c;drawPlist();};sw.appendChild(b);
+    });
+    const x=document.createElement('button');x.className='x';x.textContent='×';
+    x.onclick=()=>{if(draft.length>2){draft.splice(i,1);drawPlist();}};
+    row.append(inp,x);box.appendChild(row);
+    const r2=document.createElement('div');r2.className='prow';r2.style.marginTop='-2px';r2.style.marginBottom='12px';r2.appendChild(sw);box.appendChild(r2);
+  });
+  $('addP').style.display=draft.length>=6?'none':'block';
+}
+$('addP').onclick=()=>{const used=draft.map(p=>p.color);draft.push({name:'Player '+(draft.length+1),color:COLORS.find(c=>!used.includes(c))||COLORS[0]});drawPlist();};
+$('saveSetup').onclick=()=>{
+  state.players=draft.map((p,i)=>({name:p.name.trim()||('Player '+(i+1)),color:p.color}));
+  state.opts={seven:$('optSeven').checked,vibe:$('optVibe').checked};
+  state.rolls=state.rolls.filter(r=>r.p<state.players.length);
+  if(state.turn>=state.players.length)state.turn=0;
+  state.fresh=false;save();render();$('setup').classList.remove('show');
+};
+$('setup').onclick=e=>{if(e.target.id==='setup'&&!state.fresh)$('setup').classList.remove('show');};
+
+$('setupBtn').onclick=openSetup;
+$('undoBtn').onclick=undo;
+$('skipBtn').onclick=skip;
+$('rollBtn').onclick=rollForMe;
+$('newBtn').onclick=()=>{
+  if(state.rolls.length&&!confirm('Start a new game? This clears all '+state.rolls.length+' rolls (players are kept).'))return;
+  state.rolls=[];state.turn=0;save();render();$('dice').classList.remove('show');
+};
+
+render();
+if(state.fresh)openSetup();
+</script>
+</body>
+</html>
